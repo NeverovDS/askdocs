@@ -1,0 +1,37 @@
+[project]
+name = "askdocs"
+version = "0.1.0"
+description = "RAG knowledge-base API: upload documents, ask questions, get answers with citations"
+readme = "README.md"
+authors = [
+    { name = "Dmitry", email = "xomanob@mail.ru" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.11.29,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle: базовый стиль (отступы, пробелы)
+    "F",   # pyflakes: реальные ошибки — неиспользуемые импорты, необъявленные имена
+    "I",   # isort: порядок импортов
+    "UP",  # pyupgrade: современный синтаксис для нашей версии Python
+    "B",   # bugbear: типовые баги (mutable default и др.)
+    "SIM", # simplify: упрощение переусложнённого кода
+    "RUF", # правила самого ruff
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.15.21",
+]
