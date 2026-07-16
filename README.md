@@ -14,4 +14,14 @@ FastAPI · PostgreSQL + pgvector · SQLAlchemy 2.0 (async) · Celery + Redis · 
 uv sync            # install deps into .venv
 uv run pytest      # tests
 uv run ruff check  # lint
+
+uv run uvicorn askdocs.main:app --reload
+# → http://127.0.0.1:8000/health, interactive docs at /docs
+```
+
+## Docker
+
+```bash
+docker build -t askdocs .
+docker run -p 8000:8000 askdocs
 ```
