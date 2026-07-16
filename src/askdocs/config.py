@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     app_name: str = "askdocs"
     env: str = "dev"
     debug: bool = False
+    database_url: str = "postgresql+asyncpg://askdocs:askdocs@localhost:5433/askdocs"
 
 
 @lru_cache
