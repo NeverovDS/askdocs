@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     env: str = "dev"
     debug: bool = False
     database_url: str = "postgresql+asyncpg://askdocs:askdocs@localhost:5433/askdocs"
+    jwt_secret: str = "dev-only-secret-at-least-32-bytes-long!"
+    jwt_ttl_minutes: int = 60
+    embedding_model: str = "text-embedding-3-small"
 
 
 @lru_cache

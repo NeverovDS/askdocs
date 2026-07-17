@@ -1,0 +1,30 @@
+from fastapi import APIRouter, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from askdocs import security
+from askdocs.deps import SessionDep
+from askdocs.models import User
+from askdocs.schemas.auth import LoginIn, RegisterIn, TokenOut, UserOut
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@router.post("/register", status_code=status.HTTP_201_CREATED)
+async def register(data: RegisterIn, session: SessionDep) -> UserOut:
+    user = User(email=data.email.lower(), password_hash=security.hash_password(data.password))
+    session.add(user)
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered") from None
+    return UserOut.model_validate(user)
+
+
+@router.post("/login")
+async def login(data: LoginIn, session: SessionDep) -> TokenOut:
+    user = await session.scalar(select(User).where(User.email == data.email.lower()))
+    if user is None or not security.verify_password(data.password, user.password_hash):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
+    return TokenOut(access_token=security.create_access_token(user.id))
