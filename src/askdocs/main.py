@@ -5,10 +5,13 @@ from fastapi import Depends, FastAPI
 from pydantic import BaseModel
 
 from askdocs.config import Settings, get_settings
+from askdocs.routers import auth, collections
 
 VERSION = version("askdocs")
 
 app = FastAPI(title="askdocs", version=VERSION)
+app.include_router(auth.router, prefix="/v1")
+app.include_router(collections.router, prefix="/v1")
 
 
 class HealthResponse(BaseModel):
