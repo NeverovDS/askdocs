@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     embedding_model: str = "text-embedding-3-small"
     celery_broker_url: str = "redis://localhost:6380/0"
     celery_result_backend: str = "redis://localhost:6380/1"
+    storage_dir: str = "storage"
 
 
 @lru_cache

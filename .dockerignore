@@ -11,3 +11,4 @@ tests/
 .notes-style.html
 Dockerfile
 .dockerignore
+storage/
