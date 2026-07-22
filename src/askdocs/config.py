@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-only-secret-at-least-32-bytes-long!"
     jwt_ttl_minutes: int = 60
     embedding_model: str = "text-embedding-3-small"
+    celery_broker_url: str = "redis://localhost:6380/0"
+    celery_result_backend: str = "redis://localhost:6380/1"
 
 
 @lru_cache
