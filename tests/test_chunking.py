@@ -1,6 +1,8 @@
-from askdocs.chunking import split_text
+from askdocs.chunking import _encoding, split_text
 from askdocs.embeddings import FakeEmbedder
 from askdocs.models import EMBEDDING_DIM
+
+ENCODING = _encoding("text-embedding-3-small")
 
 
 def test_empty_text_yields_no_chunks() -> None:
@@ -8,16 +10,26 @@ def test_empty_text_yields_no_chunks() -> None:
 
 
 def test_short_text_is_one_chunk() -> None:
-    assert split_text("one two three", size=10, overlap=2) == ["one two three"]
+    assert split_text("one two three", size=50, overlap=10) == ["one two three"]
 
 
-def test_chunks_overlap() -> None:
-    text = " ".join(str(i) for i in range(10))
+def test_long_text_is_split_and_each_chunk_fits_the_token_budget() -> None:
+    text = " ".join(f"word{i}" for i in range(500))
 
-    chunks = split_text(text, size=4, overlap=2)
+    chunks = split_text(text, size=100, overlap=20)
 
-    assert chunks[0] == "0 1 2 3"
-    assert chunks[1] == "2 3 4 5"  # last two words repeat: that is the overlap
+    assert len(chunks) > 1
+    assert all(len(ENCODING.encode(chunk)) <= 100 for chunk in chunks)
+
+
+def test_consecutive_chunks_overlap() -> None:
+    tokens = ENCODING.encode(" ".join(f"word{i}" for i in range(500)))
+
+    chunks = split_text(ENCODING.decode(tokens), size=100, overlap=20)
+
+    tail_of_first = ENCODING.encode(chunks[0])[-20:]
+    head_of_second = ENCODING.encode(chunks[1])[:20]
+    assert tail_of_first == head_of_second
 
 
 async def test_fake_embedder_is_deterministic_and_normalized() -> None:

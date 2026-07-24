@@ -18,8 +18,8 @@ class Settings(BaseSettings):
     storage_dir: str = "storage"
     embedding_provider: str = "fake"  # "fake" for local dev, "openai" for real vectors
     openai_api_key: str = ""
-    chunk_size: int = 200  # words per chunk
-    chunk_overlap: int = 40
+    chunk_size: int = 400  # tokens per chunk
+    chunk_overlap: int = 80
     embedding_batch_size: int = 100
 
 
