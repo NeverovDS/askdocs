@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     celery_broker_url: str = "redis://localhost:6380/0"
     celery_result_backend: str = "redis://localhost:6380/1"
     storage_dir: str = "storage"
+    embedding_provider: str = "fake"  # "fake" for local dev, "openai" for real vectors
+    openai_api_key: str = ""
+    chunk_size: int = 200  # words per chunk
+    chunk_overlap: int = 40
+    embedding_batch_size: int = 100
 
 
 @lru_cache
