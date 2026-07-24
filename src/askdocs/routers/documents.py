@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, UploadFile, status
 from sqlalchemy import select
 
 from askdocs import storage
+from askdocs.config import get_settings
 from askdocs.deps import CurrentUser, SessionDep
 from askdocs.models import Collection, Document
 from askdocs.schemas.collections import DocumentOut
@@ -37,6 +38,9 @@ async def upload_document(
     collection_id: uuid.UUID, file: UploadFile, user: CurrentUser, session: SessionDep
 ) -> DocumentOut:
     await _owned_collection(collection_id, user.id, session)
+
+    if file.size is not None and file.size > get_settings().max_upload_bytes:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "File too large")
 
     data = await file.read()
     document = Document(collection_id=collection_id, filename=file.filename or "unnamed")

@@ -34,6 +34,13 @@ async def ingest(document_id: uuid.UUID) -> None:
 
         try:
             text = extract_text(storage.document_path(document_id), filename)
+            if not text.strip():
+                # Deterministic failure (empty file, or scanned PDF with no text layer):
+                # mark failed and return WITHOUT raising, so Celery does not retry.
+                await _finish(
+                    session_factory, document_id, DocumentStatus.FAILED, "no extractable text"
+                )
+                return
             chunks = split_text(text, settings.chunk_size, settings.chunk_overlap)
             embedder = get_embedder()
 
