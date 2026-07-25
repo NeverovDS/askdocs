@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     storage_dir: str = "storage"
     max_upload_bytes: int = 10 * 1024 * 1024  # 10 MB
     embedding_provider: str = "fake"  # "fake" for local dev, "openai" for real vectors
+    chat_provider: str = "fake"  # "fake" for local dev, "openai" for real answers
+    chat_model: str = "gpt-4o-mini"
     openai_api_key: str = ""
     chunk_size: int = 400  # tokens per chunk
     chunk_overlap: int = 80
