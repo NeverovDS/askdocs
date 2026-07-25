@@ -3,13 +3,17 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
+from argon2.exceptions import InvalidHashError, VerificationError
 
 from askdocs.config import get_settings
 
 ALGORITHM = "HS256"
 
 _hasher = PasswordHasher()
+
+# A real hash to verify against when the user does not exist, so login takes the same
+# time whether or not the email is registered (defeats timing-based user enumeration).
+DUMMY_HASH = _hasher.hash("password-that-nobody-uses")
 
 
 def hash_password(password: str) -> str:
@@ -19,7 +23,7 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, password_hash: str) -> bool:
     try:
         _hasher.verify(password_hash, password)
-    except VerifyMismatchError:
+    except (VerificationError, InvalidHashError):
         return False
     return True
 

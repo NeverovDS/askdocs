@@ -25,6 +25,10 @@ async def register(data: RegisterIn, session: SessionDep) -> UserOut:
 @router.post("/login")
 async def login(data: LoginIn, session: SessionDep) -> TokenOut:
     user = await session.scalar(select(User).where(User.email == data.email.lower()))
-    if user is None or not security.verify_password(data.password, user.password_hash):
+    # Always verify a hash (a dummy one if the user is absent) so timing does not leak
+    # whether the email exists.
+    password_hash = user.password_hash if user else security.DUMMY_HASH
+    valid = security.verify_password(data.password, password_hash)
+    if user is None or not valid:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
     return TokenOut(access_token=security.create_access_token(user.id))

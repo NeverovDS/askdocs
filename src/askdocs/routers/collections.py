@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
+from askdocs import storage
 from askdocs.config import get_settings
 from askdocs.deps import CurrentUser, SessionDep
 from askdocs.models import Collection
@@ -58,9 +59,14 @@ async def delete_collection(
     collection_id: uuid.UUID, user: CurrentUser, session: SessionDep
 ) -> None:
     collection = await session.scalar(
-        select(Collection).where(Collection.id == collection_id, Collection.owner_id == user.id)
+        select(Collection)
+        .options(selectinload(Collection.documents))
+        .where(Collection.id == collection_id, Collection.owner_id == user.id)
     )
     if collection is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Collection not found")
-    await session.delete(collection)
+    document_ids = [document.id for document in collection.documents]
+    await session.delete(collection)  # cascades to documents and chunks in the DB
     await session.commit()
+    for document_id in document_ids:  # DB cascade cannot touch disk — clean up files too
+        storage.delete_document(document_id)

@@ -11,6 +11,11 @@ def test_password_hash_roundtrip() -> None:
     assert not security.verify_password("wrong password", h)
 
 
+def test_verify_password_rejects_corrupted_hash() -> None:
+    # A malformed hash must return False, not raise (would otherwise be a 500 on login).
+    assert not security.verify_password("whatever", "not-a-valid-argon2-hash")
+
+
 def test_access_token_roundtrip() -> None:
     user_id = uuid.uuid4()
 
