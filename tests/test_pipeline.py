@@ -2,8 +2,25 @@ import asyncio
 import uuid
 
 import pytest
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.pool import NullPool
 
+from askdocs.config import get_settings
 from askdocs.services import ingestion
+
+
+def _set_document_status(document_id: str, status: str) -> None:
+    async def run() -> None:
+        engine = create_async_engine(get_settings().database_url, poolclass=NullPool)
+        async with engine.begin() as conn:
+            await conn.execute(
+                text("UPDATE documents SET status = :s WHERE id = :id"),
+                {"s": status, "id": document_id},
+            )
+        await engine.dispose()
+
+    asyncio.run(run())
 
 
 @pytest.fixture
@@ -61,6 +78,23 @@ def test_empty_document_is_marked_failed(client, auth_headers, no_enqueue) -> No
     doc = client.get(f"/v1/documents/{did}", headers=auth_headers).json()
     assert doc["status"] == "failed"
     assert doc["error"] == "no extractable text"
+
+
+def test_search_ignores_non_ready_documents(client, auth_headers, no_enqueue) -> None:
+    cid = client.post("/v1/collections", json={"name": "kb"}, headers=auth_headers).json()["id"]
+    did = _upload(client, auth_headers, cid, "kb.txt", b"refund policy for reversed payments")
+    asyncio.run(ingestion.ingest(uuid.UUID(did)))
+
+    def search() -> list:
+        return client.post(
+            f"/v1/collections/{cid}/search",
+            json={"query": "refund", "limit": 5},
+            headers=auth_headers,
+        ).json()["results"]
+
+    assert len(search()) >= 1  # ready → searchable
+    _set_document_status(did, "processing")
+    assert search() == []  # not ready → its chunks must not leak into results
 
 
 def test_ingestion_is_idempotent(client, auth_headers, no_enqueue) -> None:

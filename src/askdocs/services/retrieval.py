@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from askdocs.embeddings import get_embedder
-from askdocs.models import Chunk, Document
+from askdocs.models import Chunk, Document, DocumentStatus
 
 
 @dataclass
@@ -45,7 +45,11 @@ async def retrieve(
             (1 - distance).label("score"),  # cosine similarity: higher = closer
         )
         .join(Document, Document.id == Chunk.document_id)
-        .where(Document.collection_id == collection_id)
+        # only fully-ingested documents: a processing/failed doc must not leak partial chunks
+        .where(
+            Document.collection_id == collection_id,
+            Document.status == DocumentStatus.READY,
+        )
         .order_by(distance)
         .limit(limit)
     )
