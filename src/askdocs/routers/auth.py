@@ -13,7 +13,8 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-async def register(data: RegisterIn, session: SessionDep) -> UserOut:
+@limiter.limit(get_settings().rate_limit_register)
+async def register(request: Request, data: RegisterIn, session: SessionDep) -> UserOut:
     user = User(email=data.email.lower(), password_hash=security.hash_password(data.password))
     session.add(user)
     try:
