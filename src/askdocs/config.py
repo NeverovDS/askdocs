@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     celery_broker_url: str = "redis://localhost:6380/0"
     storage_dir: str = "storage"
     max_upload_bytes: int = 10 * 1024 * 1024  # 10 MB
+    rate_limit_enabled: bool = True
+    rate_limit_login: str = "10/minute"
     embedding_provider: str = "fake"  # "fake" for local dev, "openai" for real vectors
     chat_provider: str = "fake"  # "fake" for local dev, "openai" for real answers
     chat_model: str = "gpt-4o-mini"

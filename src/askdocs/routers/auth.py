@@ -1,10 +1,12 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from askdocs import security
+from askdocs.config import get_settings
 from askdocs.deps import SessionDep
 from askdocs.models import User
+from askdocs.ratelimit import limiter
 from askdocs.schemas.auth import LoginIn, RegisterIn, TokenOut, UserOut
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -23,7 +25,8 @@ async def register(data: RegisterIn, session: SessionDep) -> UserOut:
 
 
 @router.post("/login")
-async def login(data: LoginIn, session: SessionDep) -> TokenOut:
+@limiter.limit(get_settings().rate_limit_login)
+async def login(request: Request, data: LoginIn, session: SessionDep) -> TokenOut:
     user = await session.scalar(select(User).where(User.email == data.email.lower()))
     # Always verify a hash (a dummy one if the user is absent) so timing does not leak
     # whether the email exists.
