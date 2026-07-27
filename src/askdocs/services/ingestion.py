@@ -8,7 +8,7 @@ from askdocs import storage
 from askdocs.chunking import split_text
 from askdocs.config import get_settings
 from askdocs.embeddings import get_embedder
-from askdocs.models import Chunk, Document, DocumentStatus
+from askdocs.models import Chunk, Collection, Document, DocumentStatus
 from askdocs.parsing import extract_text
 
 
@@ -28,6 +28,8 @@ async def ingest(document_id: uuid.UUID) -> None:
             if document is None:
                 return  # deleted while queued — nothing to do
             filename = document.filename
+            collection = await session.get(Collection, document.collection_id)
+            embedding_model = collection.embedding_model
             document.status = DocumentStatus.PROCESSING
             document.error = None
             await session.commit()
@@ -42,7 +44,7 @@ async def ingest(document_id: uuid.UUID) -> None:
                 )
                 return
             chunks = split_text(text, settings.chunk_size, settings.chunk_overlap)
-            embedder = get_embedder()
+            embedder = get_embedder(embedding_model)
 
             async with session_factory() as session:
                 for start in range(0, len(chunks), settings.embedding_batch_size):

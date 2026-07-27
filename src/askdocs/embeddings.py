@@ -50,10 +50,13 @@ class OpenAIEmbedder(Embedder):
         return [item.embedding for item in sorted(response.data, key=lambda item: item.index)]
 
 
-def get_embedder() -> Embedder:
+def get_embedder(model: str | None = None) -> Embedder:
+    """Build the embedder. `model` pins a collection to the model its chunks were embedded
+    with; it falls back to the configured default (used when a collection is first created).
+    """
     settings = get_settings()
     if settings.embedding_provider == "openai":
         if not settings.openai_api_key:
             raise RuntimeError("ASKDOCS_OPENAI_API_KEY is required for the openai provider")
-        return OpenAIEmbedder(settings.openai_api_key, settings.embedding_model)
+        return OpenAIEmbedder(settings.openai_api_key, model or settings.embedding_model)
     return FakeEmbedder()

@@ -13,6 +13,8 @@ router = APIRouter(tags=["search"])
 async def search(
     collection_id: uuid.UUID, body: SearchIn, user: CurrentUser, session: SessionDep
 ) -> SearchOut:
-    await owned_collection(collection_id, user.id, session)
-    hits = await retrieval.retrieve(session, collection_id, body.query, body.limit)
+    collection = await owned_collection(collection_id, user.id, session)
+    hits = await retrieval.retrieve(
+        session, collection_id, body.query, body.limit, collection.embedding_model
+    )
     return SearchOut(results=[SearchHit(**hit.__dict__) for hit in hits])

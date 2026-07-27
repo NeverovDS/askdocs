@@ -19,13 +19,19 @@ class Retrieved:
 
 
 async def retrieve(
-    session: AsyncSession, collection_id: uuid.UUID, query: str, limit: int
+    session: AsyncSession,
+    collection_id: uuid.UUID,
+    query: str,
+    limit: int,
+    embedding_model: str,
 ) -> list[Retrieved]:
     """Embed the query and return the closest chunks in the collection, by cosine similarity.
 
+    `embedding_model` is the collection's own model, so the query is embedded with the same
+    model as its chunks — vectors from different models are not comparable.
     Shared by /search (returns them) and /chat (feeds them to the LLM).
     """
-    [query_vector] = await get_embedder().embed([query])
+    [query_vector] = await get_embedder(embedding_model).embed([query])
     # cosine_distance is the <=> operator; ORDER BY on it uses the HNSW index
     distance = Chunk.embedding.cosine_distance(query_vector)
 
