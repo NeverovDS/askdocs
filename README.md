@@ -6,7 +6,8 @@ backed by semantic search over pgvector.
 
 Built to be honest about the engineering, not just the happy path: background ingestion
 with retries and idempotency, JWT auth with per-owner isolation, a swappable embedding/chat
-provider (a free local one for development, OpenAI for real answers), and tests + CI.
+provider (a free local one for development, OpenAI for real answers), rate limiting, and
+integration tests + CI.
 
 ## Stack
 
