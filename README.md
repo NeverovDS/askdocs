@@ -46,6 +46,41 @@ uv run celery -A askdocs.celery_app:celery_app worker --loglevel=info   # backgr
 On macOS the worker needs `--pool=solo` (fork safety), or set
 `OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES`.
 
+## Try it
+
+With the API and worker running, open **http://localhost:8000/ui** — a small built-in
+page to register, upload a document, and watch a streamed answer with citations. The full
+interactive API is at [`/docs`](http://localhost:8000/docs).
+
+Or drive it with `curl`:
+
+```bash
+API=http://localhost:8000
+
+# 1. register, then sign in for a token
+curl -s -X POST $API/v1/auth/register -H 'content-type: application/json' \
+  -d '{"email":"you@example.com","password":"demopass123"}'
+TOKEN=$(curl -s -X POST $API/v1/auth/login -H 'content-type: application/json' \
+  -d '{"email":"you@example.com","password":"demopass123"}' | jq -r .access_token)
+
+# 2. create a collection
+CID=$(curl -s -X POST $API/v1/collections -H "authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' -d '{"name":"handbook"}' | jq -r .id)
+
+# 3. upload a document — ingestion runs in the background (202 Accepted)
+curl -s -X POST $API/v1/collections/$CID/documents \
+  -H "authorization: Bearer $TOKEN" -F file=@handbook.txt
+
+# 4. once its status is "ready", ask — the answer streams back (SSE) with citations
+curl -sN -X POST $API/v1/collections/$CID/chat \
+  -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"message":"How long do refunds take?"}'
+```
+
+On the default `fake` provider the pipeline is real (chunking, embeddings, vector search,
+citations), but the answer text is a placeholder — configure OpenAI keys (below) for real
+answers.
+
 ## Development
 
 ```bash

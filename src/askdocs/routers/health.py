@@ -15,8 +15,17 @@ class HealthResponse(BaseModel):
     status: str
     version: str
     env: str
+    embedding_provider: str
+    chat_provider: str
 
 
 @router.get("/health")
 def health(settings: Annotated[Settings, Depends(get_settings)]) -> HealthResponse:
-    return HealthResponse(status="ok", version=VERSION, env=settings.env)
+    # Providers are reported (not secret) so a client can tell whether real models are wired in.
+    return HealthResponse(
+        status="ok",
+        version=VERSION,
+        env=settings.env,
+        embedding_provider=settings.embedding_provider,
+        chat_provider=settings.chat_provider,
+    )

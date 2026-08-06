@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>askdocs — demo</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --line: #e4e7ec; --fg: #1a1d21;
+    --muted: #6b7280; --accent: #2f6fed; --accent-fg: #ffffff;
+    --ok: #128a4a; --warn: #b25000; --err: #c02121; --code: #f0f2f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a; --card: #1c1f24; --line: #2c3038; --fg: #e6e8eb;
+      --muted: #9aa2ad; --accent: #5b8bff; --accent-fg: #0b0d10;
+      --ok: #4ccf8a; --warn: #e6a15c; --err: #f07171; --code: #23262c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 2px; }
+  h1 span { color: var(--muted); font-weight: 400; font-size: 15px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .banner {
+    background: color-mix(in srgb, var(--warn) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+    color: var(--fg); padding: 8px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 18px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; margin-bottom: 14px;
+  }
+  .card[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+  .step { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+  input, select, textarea {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--fg); font: inherit;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 0; }
+  button {
+    padding: 9px 14px; border: 0; border-radius: 8px; background: var(--accent);
+    color: var(--accent-fg); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+  button:disabled { opacity: .5; cursor: default; }
+  .who { font-size: 13px; color: var(--muted); }
+  .who b { color: var(--fg); }
+  .msg { font-size: 13px; margin-top: 8px; min-height: 18px; }
+  .msg.ok { color: var(--ok); } .msg.err { color: var(--err); }
+  .docs { list-style: none; padding: 0; margin: 10px 0 0; font-size: 13px; }
+  .docs li { display: flex; justify-content: space-between; padding: 4px 0; border-top: 1px solid var(--line); }
+  .badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); }
+  .badge.ready { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); }
+  .badge.failed { color: var(--err); border-color: color-mix(in srgb, var(--err) 50%, var(--line)); }
+  .badge.pending, .badge.processing { color: var(--warn); }
+  #answer {
+    white-space: pre-wrap; background: var(--code); border-radius: 8px; padding: 12px;
+    margin-top: 10px; min-height: 24px;
+  }
+  .cites { margin-top: 10px; font-size: 13px; }
+  .cite { border-left: 3px solid var(--accent); padding: 4px 10px; margin: 6px 0; color: var(--muted); }
+  .cite b { color: var(--fg); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>askdocs <span>— demo</span></h1>
+  <p class="sub">Upload a document, then ask questions and watch a streamed answer with citations.
+    Full API at <a href="/docs">/docs</a> · <a href="https://github.com/NeverovDS/askdocs">source</a>.</p>
+  <div class="banner" id="banner">Loading provider info…</div>
+
+  <!-- 1. Auth -->
+  <div class="card" id="authCard">
+    <p class="step">1 · Account</p>
+    <div id="authForm">
+      <div class="row">
+        <div><label>Email</label><input id="email" type="email" value="demo@example.com" autocomplete="off" /></div>
+        <div><label>Password (min 8)</label><input id="password" type="password" value="demopass123" /></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="signup">Register &amp; sign in</button>
+        <button id="signin" class="ghost">Sign in</button>
+      </div>
+    </div>
+    <div id="authWho" class="who" hidden>Signed in as <b id="whoEmail"></b> · <a href="#" id="signout">sign out</a></div>
+    <div class="msg" id="authMsg"></div>
+  </div>
+
+  <!-- 2. Collection -->
+  <div class="card" id="colCard" aria-disabled="true">
+    <p class="step">2 · Collection</p>
+    <div class="row">
+      <div style="flex:2"><label>Pick an existing one</label>
+        <select id="colSelect"><option value="">— none —</option></select></div>
+      <div><label>…or create</label>
+        <div class="row"><input id="colName" placeholder="my-docs" /><button id="colCreate" style="flex:0 0 auto">Create</button></div>
+      </div>
+    </div>
+    <div class="msg" id="colMsg"></div>
+  </div>
+
+  <!-- 3. Upload -->
+  <div class="card" id="upCard" aria-disabled="true">
+    <p class="step">3 · Documents</p>
+    <div class="row">
+      <input id="file" type="file" accept=".txt,.md,.pdf" style="flex:2" />
+      <button id="upload" style="flex:0 0 auto">Upload</button>
+    </div>
+    <ul class="docs" id="docs"></ul>
+    <div class="msg" id="upMsg"></div>
+  </div>
+
+  <!-- 4. Ask -->
+  <div class="card" id="askCard" aria-disabled="true">
+    <p class="step">4 · Ask</p>
+    <label>Question</label>
+    <textarea id="question" placeholder="What does the document say about…?"></textarea>
+    <div class="row" style="margin-top:10px"><button id="ask" style="flex:0 0 auto">Ask</button></div>
+    <div id="answer" hidden></div>
+    <div class="cites" id="cites"></div>
+    <div class="msg" id="askMsg"></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = { token: localStorage.getItem("askdocs_token") || null, email: null, collectionId: null };
+
+function setMsg(el, text, kind) { el.className = "msg" + (kind ? " " + kind : ""); el.textContent = text || ""; }
+function enable(cardId, on) { $(cardId).setAttribute("aria-disabled", on ? "false" : "true"); }
+
+async function api(path, { method = "GET", body, auth = true, form = false } = {}) {
+  const headers = {};
+  if (auth && state.token) headers["Authorization"] = "Bearer " + state.token;
+  let payload = body;
+  if (body && !form) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
+  const res = await fetch(path, { method, headers, body: payload });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) throw new Error(data?.detail ? JSON.stringify(data.detail) : res.status + " " + res.statusText);
+  return data;
+}
+
+// ---- provider banner ----
+(async () => {
+  try {
+    const info = await api("/health", { auth: false });
+    const fake = info.chat_provider === "fake";
+    $("banner").innerHTML = fake
+      ? "Running on the <code>fake</code> provider — the pipeline (chunk → embed → vector search → citations) is real, but answers are a canned placeholder. Set OpenAI keys for real replies."
+      : "Running on the <code>openai</code> provider — real embeddings and answers.";
+  } catch { $("banner").textContent = "API reachable. Register to begin."; }
+})();
+
+// ---- auth ----
+async function afterLogin(email) {
+  state.email = email;
+  $("authForm").hidden = true; $("authWho").hidden = false; $("whoEmail").textContent = email;
+  enable("colCard", true);
+  await loadCollections();
+}
+$("signup").onclick = async () => {
+  const email = $("email").value.trim(), password = $("password").value;
+  try {
+    await api("/v1/auth/register", { method: "POST", auth: false, body: { email, password } });
+    const t = await api("/v1/auth/login", { method: "POST", auth: false, body: { email, password } });
+    state.token = t.access_token; localStorage.setItem("askdocs_token", state.token);
+    setMsg($("authMsg"), "Account created.", "ok"); await afterLogin(email);
+  } catch (e) { setMsg($("authMsg"), "" + e.message, "err"); }
+};
+$("signin").onclick = async () => {
+  const email = $("email").value.trim(), password = $("password").value;
+  try {
+    const t = await api("/v1/auth/login", { method: "POST", auth: false, body: { email, password } });
+    state.token = t.access_token; localStorage.setItem("askdocs_token", state.token);
+    setMsg($("authMsg"), "Signed in.", "ok"); await afterLogin(email);
+  } catch (e) { setMsg($("authMsg"), "" + e.message, "err"); }
+};
+$("signout").onclick = (e) => { e.preventDefault(); localStorage.removeItem("askdocs_token"); location.reload(); };
+
+// ---- collections ----
+async function loadCollections() {
+  const cols = await api("/v1/collections");
+  const sel = $("colSelect");
+  sel.innerHTML = '<option value="">— none —</option>' +
+    cols.map((c) => `<option value="${c.id}">${c.name} (${c.embedding_model})</option>`).join("");
+}
+$("colSelect").onchange = () => { if ($("colSelect").value) selectCollection($("colSelect").value); };
+$("colCreate").onclick = async () => {
+  const name = $("colName").value.trim();
+  if (!name) return;
+  try {
+    const c = await api("/v1/collections", { method: "POST", body: { name } });
+    await loadCollections(); $("colSelect").value = c.id; selectCollection(c.id);
+    setMsg($("colMsg"), "Created “" + c.name + "”.", "ok"); $("colName").value = "";
+  } catch (e) { setMsg($("colMsg"), "" + e.message, "err"); }
+};
+function selectCollection(id) {
+  state.collectionId = id; enable("upCard", true); enable("askCard", true);
+  setMsg($("colMsg"), "Active collection selected.", "ok"); refreshDocs();
+}
+
+// ---- documents ----
+let pollTimer = null;
+async function refreshDocs() {
+  if (!state.collectionId) return;
+  const docs = await api(`/v1/collections/${state.collectionId}/documents`);
+  $("docs").innerHTML = docs.map((d) =>
+    `<li><span>${d.filename}</span><span class="badge ${d.status}">${d.status}${d.error ? " — " + d.error : ""}</span></li>`
+  ).join("");
+  const busy = docs.some((d) => d.status === "pending" || d.status === "processing");
+  clearTimeout(pollTimer);
+  if (busy) pollTimer = setTimeout(refreshDocs, 1000);  // poll until ingestion settles
+}
+$("upload").onclick = async () => {
+  const f = $("file").files[0];
+  if (!f) { setMsg($("upMsg"), "Choose a file first.", "err"); return; }
+  const fd = new FormData(); fd.append("file", f);
+  try {
+    await api(`/v1/collections/${state.collectionId}/documents`, { method: "POST", body: fd, form: true });
+    setMsg($("upMsg"), "Uploaded — ingesting…", "ok"); $("file").value = ""; refreshDocs();
+  } catch (e) { setMsg($("upMsg"), "" + e.message, "err"); }
+};
+
+// ---- ask (SSE) ----
+$("ask").onclick = async () => {
+  const message = $("question").value.trim();
+  if (!message) return;
+  const answer = $("answer"), cites = $("cites");
+  answer.hidden = false; answer.textContent = ""; cites.innerHTML = ""; setMsg($("askMsg"), "");
+  $("ask").disabled = true;
+  try {
+    const res = await fetch(`/v1/collections/${state.collectionId}/chat`, {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + state.token, "Content-Type": "application/json" },
+      body: JSON.stringify({ message, limit: 5 }),
+    });
+    if (!res.ok) throw new Error(res.status + " " + res.statusText);
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const raw = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!raw.startsWith("data:")) continue;
+        const ev = JSON.parse(raw.slice(5).trim());
+        if (ev.delta !== undefined) answer.textContent += ev.delta;
+        else if (ev.citations) renderCites(ev.citations);
+      }
+    }
+  } catch (e) { setMsg($("askMsg"), "" + e.message, "err"); }
+  finally { $("ask").disabled = false; }
+};
+function renderCites(list) {
+  if (!list.length) { $("cites").innerHTML = '<div class="cite">No citations — the answer was not grounded in any chunk.</div>'; return; }
+  $("cites").innerHTML = "<b style='font-size:13px'>Citations</b>" + list.map((c, i) =>
+    `<div class="cite"><b>[${i + 1}] ${c.filename}#${c.ordinal}</b> · score ${c.score.toFixed(3)}</div>`
+  ).join("");
+}
+
+// resume a previous session
+if (state.token) { afterLogin("(saved session)").catch(() => { localStorage.removeItem("askdocs_token"); }); }
+</script>
+</body>
+</html>
